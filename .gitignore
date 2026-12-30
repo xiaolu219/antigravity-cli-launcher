@@ -1,0 +1,19 @@
+# 用户个人配置与历史记录（勿提交到公开仓库）
+presets.json
+*.bak
+*.tmp
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 打包产物
+dist/
+*.zip
+*.tar.gz
+
+# 系统垃圾文件
+.DS_Store
+Thumbs.db
+desktop.ini

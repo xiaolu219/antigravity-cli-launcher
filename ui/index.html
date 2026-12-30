@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antigravity CLI 快捷面板</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --card: #ffffff;
+    --card-sub: #f8fafd;
+    --border: #e4e8f0;
+    --border-hover: #c5cfe4;
+    --text: #182032;
+    --muted: #5c677d;
+    --input-bg: #f9fafc;
+    --pill-bg: #f1f4f9;
+    --pill-text: #3b465e;
+    --primary: #4f63e7;
+    --primary-hover: #3f52d6;
+    --primary-soft: #eef1ff;
+    --primary-border: #c7d2fe;
+    --accent: #0f766e;
+    --accent-hover: #0d625c;
+    --accent-soft: #e6f7f5;
+    --accent-border: #b8e8e1;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --danger-border: #fecaca;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+    --warn-border: #fde68a;
+    --console-bg: #111622;
+    --console-fg: #e2e8f0;
+    --btn-bg: #ffffff;
+    --btn-hover: #f1f4fa;
+    --modal-backdrop: rgba(15, 23, 42, 0.52);
+    --radius: 14px;
+    --shadow: 0 2px 10px rgba(20, 30, 60, 0.05);
+  }
+  [data-theme="dark"] {
+    --bg: #0d111a;
+    --card: #151c2c;
+    --card-sub: #1a2336;
+    --border: #263147;
+    --border-hover: #3b4c6e;
+    --text: #e8eef9;
+    --muted: #93a3bf;
+    --input-bg: #101624;
+    --pill-bg: #1e283d;
+    --pill-text: #c2cfe5;
+    --primary: #6375f5;
+    --primary-hover: #7485ff;
+    --primary-soft: rgba(99, 117, 245, 0.16);
+    --primary-border: rgba(129, 144, 255, 0.35);
+    --accent: #14968b;
+    --accent-hover: #18afa2;
+    --accent-soft: rgba(20, 150, 139, 0.16);
+    --accent-border: rgba(45, 212, 191, 0.32);
+    --danger: #f87171;
+    --danger-soft: rgba(239, 68, 68, 0.14);
+    --danger-border: rgba(248, 113, 113, 0.32);
+    --warn: #fbbf24;
+    --warn-soft: rgba(245, 158, 11, 0.14);
+    --warn-border: rgba(251, 191, 36, 0.32);
+    --console-bg: #090d16;
+    --console-fg: #e2e8f0;
+    --btn-bg: #1b2438;
+    --btn-hover: #24304a;
+    --modal-backdrop: rgba(4, 8, 16, 0.72);
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100%;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 13px 18px 15px;
+    gap: 12px;
+  }
+  /* Topbar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 15px;
+    box-shadow: var(--shadow);
+    flex-shrink: 0;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 32px; height: 32px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #4f63e7, #7c3aed);
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .brand-title { font-size: 15px; font-weight: 700; line-height: 1.2; }
+  .brand-sub { font-size: 11.5px; color: var(--muted); }
+  .badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .badge {
+    font-size: 11.8px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid transparent;
+  }
+  .badge-ok { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+  .badge-info { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+  .badge-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+  .top-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+  /* Buttons */
+  button {
+    font-family: inherit;
+    font-size: 12.2px;
+    font-weight: 600;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--btn-bg);
+    color: var(--text);
+    padding: 6.5px 11px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  button:hover:not(:disabled) { background: var(--btn-hover); border-color: var(--border-hover); }
+  button:disabled { opacity: 0.48; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn-teal { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-teal:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+  .btn-danger:hover:not(:disabled) { filter: brightness(0.96); }
+  .btn-sm { padding: 4px 8.5px; font-size: 11.4px; border-radius: 7px; }
+  .btn-ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn-ghost:hover:not(:disabled) { background: var(--btn-hover); color: var(--text); }
+
+  /* Layout */
+  .main {
+    display: grid;
+    grid-template-columns: 455px 1fr;
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+  }
+  .col { display: flex; flex-direction: column; gap: 11px; min-height: 0; }
+  .col-left { overflow-y: auto; padding-right: 3px; }
+  .col-left::-webkit-scrollbar { width: 6px; }
+  .col-left::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 4px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 15px;
+    box-shadow: var(--shadow);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 9px;
+    gap: 8px;
+  }
+  .card-title { font-size: 13.4px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+
+  /* Inputs */
+  .dir-row { display: flex; gap: 7px; }
+  .dir-input, select, textarea, input[type="text"], input[type="number"] {
+    width: 100%;
+    font-family: inherit;
+    font-size: 12.4px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+  }
+  .dir-input { flex: 1; font-family: Consolas, "Courier New", monospace; min-width: 0; }
+  .dir-input:focus, select:focus, textarea:focus, input[type="text"]:focus, input[type="number"]:focus {
+    outline: none; border-color: var(--primary);
+  }
+  .recent-pills, .extra-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .pill {
+    font-size: 11.4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--pill-text);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pill:hover { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+  .pill.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); font-weight: 600; }
+
+  .extra-box {
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px dashed var(--border);
+  }
+  .extra-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.4px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    max-width: 100%;
+  }
+  .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+  .chip button {
+    padding: 0 3px; font-size: 12px; border: none; background: transparent; color: inherit;
+  }
+  .chip button:hover { background: transparent !important; opacity: 0.7; }
+
+  /* Launch card & Hub port box */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 9px; }
+  .field label { display: block; font-size: 11.4px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  .launch-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .launch-btns button { padding: 9px 10px; font-size: 12.4px; }
+
+  .hub-panel {
+    margin-top: 10px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--card-sub);
+    border: 1px solid var(--border);
+  }
+  .hub-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11.8px;
+  }
+  .hub-port-controls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .hub-port-controls select {
+    width: auto;
+    padding: 4px 8px;
+    font-size: 11.8px;
+  }
+  .check-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .port-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 7px;
+  }
+  .port-tag {
+    font-size: 11.2px;
+    padding: 2.5px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--pill-bg);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .port-tag.live {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent-border);
+    font-weight: 600;
+  }
+  .port-tag.live:hover { filter: brightness(0.95); }
+  .hub-bar {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    display: none;
+    font-size: 11.8px;
+    line-height: 1.45;
+    color: var(--accent);
+  }
+  .hub-bar.show { display: block; }
+
+  /* Preset categories & list */
+  .cat-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 9px;
+    flex-wrap: wrap;
+  }
+  .cat-tab {
+    font-size: 11.5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--pill-bg);
+    color: var(--muted);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .cat-tab.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: var(--primary-border);
+  }
+
+  .preset-list { display: flex; flex-direction: column; gap: 7px; }
+  .preset-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8.5px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-sub);
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .preset-item:hover { border-color: var(--primary-border); background: var(--primary-soft); transform: translateY(-1px); }
+  .preset-icon { font-size: 17px; width: 26px; text-align: center; flex-shrink: 0; }
+  .preset-body { flex: 1; min-width: 0; }
+  .preset-title { font-size: 12.6px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .preset-cat-tag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--pill-bg);
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .preset-desc { font-size: 11.3px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .preset-del {
+    padding: 3px 7px; font-size: 11px; border-radius: 6px;
+    background: transparent; border-color: transparent; color: var(--muted);
+  }
+  .preset-del:hover { background: var(--danger-soft) !important; color: var(--danger) !important; border-color: var(--danger-border) !important; }
+
+  .add-form {
+    display: none;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    background: var(--card-sub);
+    border: 1px dashed var(--border-hover);
+  }
+  .add-form.show { display: flex; }
+
+  /* Right column */
+  .prompt-card { flex-shrink: 0; }
+  .prompt-box { min-height: 78px; max-height: 155px; resize: vertical; line-height: 1.5; }
+  .prompt-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .hint { font-size: 11.4px; color: var(--muted); }
+
+  .console-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 12px 14px;
+  }
+  .console-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 0;
+  }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }
+  .status-dot.running { background: #22c55e; box-shadow: 0 0 0 3px rgba(34,197,94,0.2); animation: pulse 1.2s infinite; }
+  .status-dot.done { background: #3b82f6; }
+  .status-dot.error { background: #ef4444; }
+  @keyframes pulse { 50% { opacity: 0.45; } }
+
+  .console-body {
+    flex: 1;
+    min-height: 0;
+    background: var(--console-bg);
+    color: var(--console-fg);
+    border-radius: 10px;
+    padding: 13px 15px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.65;
+    word-break: break-word;
+  }
+  .console-body::-webkit-scrollbar { width: 8px; }
+  .console-body::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  .console-empty { color: #7e8da4; font-size: 12.6px; line-height: 1.8; padding: 8px 2px; }
+  .console-body pre {
+    background: #172033;
+    border: 1px solid #2b3854;
+    border-radius: 8px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    font-family: Consolas, "JetBrains Mono", monospace;
+    font-size: 12.2px;
+    line-height: 1.5;
+    margin: 8px 0;
+    color: #e6edf7;
+  }
+  .console-body code {
+    font-family: Consolas, "JetBrains Mono", monospace;
+    background: #232d42;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #93c5fd;
+  }
+  .console-body pre code { background: transparent; padding: 0; color: inherit; }
+  .console-body h1, .console-body h2, .console-body h3 { color: #f8fafc; margin: 10px 0 6px; line-height: 1.35; }
+  .console-body h1 { font-size: 16px; }
+  .console-body h2 { font-size: 14.5px; }
+  .console-body h3 { font-size: 13.5px; }
+  .console-body p { margin: 5px 0; }
+  .console-body ul { margin: 5px 0 5px 18px; padding: 0; }
+  .console-body li { margin: 2px 0; }
+  .raw-toggle.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+
+  /* Guide Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--modal-backdrop);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 120;
+    padding: 20px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 760px;
+    max-height: 84vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.32);
+    overflow: hidden;
+  }
+  .modal-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title { font-size: 15px; font-weight: 700; }
+  .guide-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--card-sub);
+    flex-wrap: wrap;
+  }
+  .guide-tab {
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .guide-tab.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .modal-body {
+    padding: 16px 20px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .guide-panel { display: none; }
+  .guide-panel.active { display: block; }
+  .guide-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px;
+    font-size: 12.5px;
+  }
+  .guide-table th, .guide-table td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .guide-table th { background: var(--card-sub); font-weight: 700; }
+  .guide-tip {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
+    margin: 8px 0;
+    font-size: 12.5px;
+  }
+  .guide-warn {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--warn-soft);
+    border: 1px solid var(--warn-border);
+    color: var(--text);
+    margin: 8px 0;
+    font-size: 12.5px;
+  }
+  .kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    font-family: Consolas, monospace;
+    font-size: 11.5px;
+    border-radius: 5px;
+    background: var(--pill-bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 22px;
+    background: #1e293b;
+    color: #fff;
+    padding: 9px 14px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.28);
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 150;
+    max-width: 460px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 980px) {
+    .main { grid-template-columns: 1fr; }
+    .app { height: auto; min-height: 100vh; }
+    .console-body { min-height: 320px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">A</div>
+      <div>
+        <div class="brand-title">Antigravity CLI 快捷面板</div>
+        <div class="brand-sub">图形化操作 · Web 工作台多开 · 无头快查 · 报告导出</div>
+      </div>
+    </div>
+    <div class="badges">
+      <span id="badgeOS" class="badge badge-info" style="display:none;">OS</span>
+      <span id="badgeVersion" class="badge badge-info">CLI 检测中...</span>
+      <span id="badgeHub" class="badge badge-ok" style="display:none;">✓ 支持 --hub</span>
+    </div>
+    <div class="top-actions">
+      <button id="btnGuide">💡 速查指南</button>
+      <button id="btnTheme" title="切换浅色/暗黑模式">🌙 暗黑</button>
+      <button id="btnUpdate">🔄 更新 CLI</button>
+      <button id="btnSettings">⚙️ CLI 配置</button>
+      <button id="btnShutdown" class="btn-ghost" title="停止后台服务并关闭">退出</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Left Column -->
+    <div class="col col-left">
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">📂 工作目录</div>
+          <button id="btnOpenFolder" class="btn-sm">在资源管理器打开</button>
+        </div>
+        <div class="dir-row">
+          <input id="dirInput" class="dir-input" type="text" placeholder="输入或选择项目文件夹路径..." />
+          <button id="btnPickFolder" class="btn-primary">浏览文件夹</button>
+        </div>
+        <div id="recentPills" class="recent-pills"></div>
+
+        <div class="extra-box">
+          <div class="extra-head">
+            <span>📎 附加目录（<code>--add-dir</code>，跨项目联合工作）</span>
+            <div style="display:flex;gap:5px;">
+              <button id="btnClearExtra" class="btn-sm btn-ghost" style="display:none;">清空</button>
+              <button id="btnPickExtra" class="btn-sm">+ 添加附加目录</button>
+            </div>
+          </div>
+          <div id="extraChips" class="extra-chips"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title">🚀 启动完整 CLI / Web 工作台</div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="modelSelect">模型选择（终端 / 快查）</label>
+            <select id="modelSelect"></select>
+          </div>
+          <div class="field">
+            <label for="modeSelect">权限执行模式</label>
+            <select id="modeSelect">
+              <option value="">默认（需确认操作）</option>
+              <option value="plan">plan（先规划后执行）</option>
+              <option value="accept-edits">accept-edits（自动改文件）</option>
+              <option value="auto">auto（沙箱自动执行）</option>
+            </select>
+          </div>
+        </div>
+        <div class="launch-btns">
+          <button id="btnLaunchTui" class="btn-primary">💻 启动交互式 CLI (终端)</button>
+          <button id="btnLaunchHub" class="btn-teal">🌐 启动 Web 工作台 (--hub)</button>
+        </div>
+
+        <div class="hub-panel">
+          <div class="hub-row">
+            <div class="hub-port-controls">
+              <strong style="font-size:11.8px;">Web 端口</strong>
+              <select id="hubPortSelect">
+                <option value="4400">4400（默认）</option>
+                <option value="4401">4401（多开 #2）</option>
+                <option value="4402">4402（多开 #3）</option>
+                <option value="4403">4403（多开 #4）</option>
+                <option value="4404">4404（多开 #5）</option>
+              </select>
+              <label class="check-inline" title="当选中端口已在运行时，自动顺延到下一个空闲端口，方便多项目同时开工作台">
+                <input id="autoPortCheck" type="checkbox" checked />
+                忙时自动换端口
+              </label>
+            </div>
+            <button id="btnRefreshPorts" class="btn-sm">刷新端口</button>
+          </div>
+          <div id="portBadges" class="port-badges"></div>
+          <div id="hubBar" class="hub-bar"></div>
+        </div>
+      </section>
+
+      <section class="card" style="flex:1;">
+        <div class="card-head">
+          <div class="card-title">⚡ 一键常用任务（无头模式 agy -p）</div>
+          <button id="btnToggleAdd" class="btn-sm">+ 新增按钮</button>
+        </div>
+
+        <div id="catTabs" class="cat-tabs">
+          <span class="cat-tab active" data-cat="all">全部</span>
+          <span class="cat-tab" data-cat="code">💻 代码开发</span>
+          <span class="cat-tab" data-cat="system">🖥️ 电脑维护</span>
+          <span class="cat-tab" data-cat="custom">⭐ 自定义</span>
+        </div>
+
+        <div id="addForm" class="add-form">
+          <div style="display:flex;gap:6px;">
+            <input id="newIcon" type="text" value="⚡" style="width:46px;text-align:center;" title="图标" />
+            <input id="newTitle" type="text" placeholder="按钮标题，例如：检查依赖漏洞" />
+            <select id="newCategory" style="width:112px;flex-shrink:0;">
+              <option value="custom">⭐ 自定义</option>
+              <option value="code">💻 代码开发</option>
+              <option value="system">🖥️ 电脑维护</option>
+            </select>
+          </div>
+          <input id="newDesc" type="text" placeholder="简短说明（可选）" />
+          <textarea id="newPrompt" rows="2" placeholder="点击后发送给 agy -p 的提示词..."></textarea>
+          <div style="display:flex;justify-content:flex-end;gap:6px;">
+            <button id="btnCancelAdd" class="btn-sm">取消</button>
+            <button id="btnSavePreset" class="btn-sm btn-primary">保存按钮</button>
+          </div>
+        </div>
+
+        <div id="presetList" class="preset-list"></div>
+      </section>
+    </div>
+
+    <!-- Right Column -->
+    <div class="col">
+      <section class="card prompt-card">
+        <div class="card-head">
+          <div class="card-title">💬 临时快问 / 粘贴报错日志诊断</div>
+          <span id="promptShortcutHint" class="hint">Ctrl + Enter 立即运行</span>
+        </div>
+        <textarea id="promptInput" class="prompt-box" placeholder="直接把报错信息、命令输出粘到这里，或输入任意临时问题...（会直接以当前选中的目录和模型调用 agy -p）"></textarea>
+        <div class="prompt-foot">
+          <span class="hint">不打开聊天窗口、不污染桌面端/Web工作台对话列表</span>
+          <div style="display:flex;gap:8px;">
+            <button id="btnClearPrompt" class="btn-sm">清空输入</button>
+            <button id="btnRunPrompt" class="btn-primary">⚡ 立即运行 (agy -p)</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card console-card">
+        <div class="card-head">
+          <div class="console-meta">
+            <span id="statusDot" class="status-dot"></span>
+            <strong id="jobTitle" style="color:var(--text);">输出控制台</strong>
+            <span id="jobElapsed"></span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btnStopJob" class="btn-sm btn-danger" disabled>⏹ 停止</button>
+            <button id="btnRawToggle" class="btn-sm raw-toggle">原文</button>
+            <button id="btnCopyOut" class="btn-sm">复制结果</button>
+            <button id="btnExportMd" class="btn-sm">💾 导出 .md</button>
+            <button id="btnClearOut" class="btn-sm">清空</button>
+          </div>
+        </div>
+        <div id="consoleBody" class="console-body">
+          <div class="console-empty">
+            准备就绪 ✨<br>
+            • 点击左侧任意「一键常用任务」或在上方粘贴报错，结果会实时流式显示在这里，支持一键导出为 Markdown。<br>
+            • 想用图形化 Web 工作台，点击「🌐 启动 Web 工作台 (--hub)」并支持多端口同时运行多个项目。<br>
+            • 忘了模型怎么选或斜杠命令，随时点右上角「💡 速查指南」。
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- Guide Modal -->
+<div id="guideModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">💡 Antigravity Web 工作台 & CLI 速查指南</div>
+      <button id="btnCloseGuide" class="btn-sm">关闭 (Esc)</button>
+    </div>
+    <div class="guide-tabs" id="guideTabs">
+      <span class="guide-tab active" data-tab="models">模型怎么选</span>
+      <span class="guide-tab" data-tab="perms">4 档权限与安全</span>
+      <span class="guide-tab" data-tab="hub">Web 工作台技巧</span>
+      <span class="guide-tab" data-tab="cmds">高频命令与快捷键</span>
+    </div>
+    <div class="modal-body">
+      <div class="guide-panel active" data-panel="models">
+        <table class="guide-table">
+          <thead><tr><th style="width:28%;">场景</th><th style="width:32%;">推荐模型</th><th>原因</th></tr></thead>
+          <tbody>
+            <tr><td><strong>日常主力（80%）</strong><br>多文件开发、常规优化</td><td><strong>Orchestrator (Neon)</strong><br>规划 Neon 高 + 执行 Helium 高</td><td>顶配规划 + 高速执行，质量稳且最省 Google AI Pro 额度。</td></tr>
+            <tr><td><strong>高难 / 高风险</strong><br>底层排错、复杂重构</td><td><strong>Gemini Neon (High / XHigh)</strong><br>或 <strong>Claude Opus 5.5</strong></td><td>单旗舰全程深度推理，细节不丢失；一个卡壳可互换思路。</td></tr>
+            <tr><td><strong>轻量快查 / 小脚本</strong><br>审 Diff、写 Commit、体检</td><td><strong>Gemini Helium (High)</strong><br>或 <strong>Claude Sonnet 5.5</strong></td><td>响应极快、省额度，适合无头模式 <code>agy -p</code>。</td></tr>
+          </tbody>
+        </table>
+        <div class="guide-tip">提示：在 <strong>Web 工作台 (--hub)</strong> 里，模型直接在网页左下角切换，建议默认切到 <strong>Orchestrator（Gemini Neon 高）</strong>。</div>
+      </div>
+
+      <div class="guide-panel" data-panel="perms">
+        <table class="guide-table">
+          <thead><tr><th style="width:26%;">权限模式</th><th>说明与适用场景</th></tr></thead>
+          <tbody>
+            <tr><td><strong>默认（需确认操作）</strong></td><td><strong>最稳首选</strong>。读文件放行，改文件与执行命令前都需确认；电脑系统优化强烈建议用此模式。</td></tr>
+            <tr><td><strong>plan（先规划后执行）</strong></td><td><strong>大改代码前推荐</strong>。先只读分析并产出完整方案，确认后再落盘修改，避免改歪。</td></tr>
+            <tr><td><strong>accept-edits</strong></td><td><strong>熟悉项目写业务代码推荐</strong>。修改代码文件自动放行，但执行终端命令仍会询问。</td></tr>
+            <tr><td><strong>auto（沙箱自动）</strong></td><td>在终端沙箱内自动跑构建/单测，体验丝滑；<strong>修改 Windows 底层注册表/服务时不要开</strong>。</td></tr>
+          </tbody>
+        </table>
+        <div class="guide-warn">安全红线：<code>agy -p</code> 一键按钮建议全部保持<strong>只读分析</strong>；涉及实际修改系统配置时，请用 Web 工作台或桌面端并开启「请求审查」。</div>
+      </div>
+
+      <div class="guide-panel" data-panel="hub">
+        <div class="guide-tip">
+          <strong>把 Web 工作台变成“纯净独立软件”：</strong><br>
+          打开 <code>localhost:4400</code> 后，点 Chrome/Edge 右上角 <strong>⋮ → 投放、保存和分享 → 将页面安装为应用</strong>（或 Edge「应用 → 将此站点安装为应用」），立刻去掉杂乱书签栏与插件图标，还能固定到任务栏/程序坞！
+        </div>
+        <p><strong>建议立刻调的 3 个 Web 工作台设置（左下角 ⚙️ 设置）：</strong></p>
+        <ul>
+          <li><strong>常规 → 发送快捷键</strong>：改为 <span class="kbd">Ctrl + Enter</span> / <span class="kbd">Cmd + Enter</span> 发送（单按 Enter 换行），防止长文误发。</li>
+          <li><strong>外观 / <code>/theme</code></strong>：调整字号、高对比度或输入 <code>/theme</code> 换护眼配色。</li>
+          <li><strong>插件</strong>：禁用用不到的垂直插件，能显著提速并节省额度。</li>
+        </ul>
+        <p><strong>跨平台小贴士：</strong></p>
+        <ul>
+          <li><strong>Windows</strong>：文件夹右键菜单可直接选择「在此处用 Antigravity CLI 打开」；Win11 在「显示更多选项」里。</li>
+          <li><strong>macOS</strong>：终端链接用 <span class="kbd">⌘ Cmd + 点击</span> 打开，目录按钮自动打开 Finder，原生支持双端快捷键。</li>
+          <li><strong>Linux</strong>：自动适配常见终端（GNOME / Konsole / Kitty / Alacritty 等）与文件管理器。</li>
+        </ul>
+        <p><strong>何时切回「桌面端 App」？</strong></p>
+        <ul>
+          <li>需要<strong>定时自动化（Automations）</strong>、插件独立侧边栏（Sidecars）或内置浏览器时；</li>
+          <li>打开<strong>陌生来历代码仓库</strong>时（Web 工作台默认直接信任目录，桌面端有受限模式保护）。</li>
+        </ul>
+      </div>
+
+      <div class="guide-panel" data-panel="cmds">
+        <table class="guide-table">
+          <thead><tr><th style="width:26%;">命令 / 快捷键</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td><span class="kbd">/plan</span></td><td>复杂任务先出计划、对齐方案再动手。</td></tr>
+            <tr><td><span class="kbd">/compact</span></td><td>长对话变慢或上下文变重时一键压缩摘要继续聊。</td></tr>
+            <tr><td><span class="kbd">/rewind</span>（或 <code>/undo</code>）</td><td>CLI 终端里连续改乱了直接一键回退到上个稳定节点。</td></tr>
+            <tr><td><span class="kbd">/fork</span></td><td>分叉当前对话，安全对比两种不同实现思路。</td></tr>
+            <tr><td><span class="kbd">/theme</span> / <span class="kbd">/usage</span></td><td>切换配色主题 / 查看当前账号额度余量。</td></tr>
+            <tr><td><span class="kbd">Esc</span></td><td>终端里发现跑偏时立即中断当前轮次。</td></tr>
+            <tr><td><span class="kbd">Ctrl + C</span></td><td>在弹出的 Web 工作台终端里停止 <code>agy --hub</code> 服务。</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const CAT_LABELS = { code: "代码", system: "电脑", custom: "自定义" };
+
+  let state = {
+    platform: "windows",
+    theme: localStorage.getItem("agy_launcher_theme") || "light",
+    activeCat: "all",
+    data: { theme: "light", last_dir: "", recent_dirs: [], add_dirs: [], presets: [] },
+    models: [],
+    hubPorts: [],
+    currentJobId: null,
+    currentJobTitle: "输出控制台",
+    pollTimer: null,
+    jobOffset: 0,
+    rawOutput: "",
+    showRaw: false,
+  };
+
+  function applyPlatformUI(platform) {
+    state.platform = platform || "windows";
+    const osBadge = $("badgeOS");
+    osBadge.style.display = "inline-flex";
+    if (state.platform === "macos") {
+      osBadge.textContent = "macOS";
+      $("btnOpenFolder").textContent = "在 Finder 中打开";
+      $("promptShortcutHint").textContent = "Cmd + Enter 立即运行";
+    } else if (state.platform === "linux") {
+      osBadge.textContent = "Linux";
+      $("btnOpenFolder").textContent = "打开文件夹";
+      $("promptShortcutHint").textContent = "Ctrl + Enter 立即运行";
+    } else {
+      osBadge.textContent = "Windows";
+      $("btnOpenFolder").textContent = "在资源管理器打开";
+      $("promptShortcutHint").textContent = "Ctrl + Enter 立即运行";
+    }
+  }
+
+  function applyTheme(theme) {
+    state.theme = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", state.theme);
+    localStorage.setItem("agy_launcher_theme", state.theme);
+    $("btnTheme").textContent = state.theme === "dark" ? "☀️ 浅色" : "🌙 暗黑";
+  }
+  applyTheme(state.theme);
+
+  function toast(msg, ms = 2600) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), ms);
+  }
+
+  async function api(url, opts = {}) {
+    const res = await fetch(url, {
+      headers: { "Content-Type": "application/json" },
+      ...opts,
+    });
+    const json = await res.json().catch(() => ({ ok: false, error: "响应解析失败" }));
+    if (!res.ok || json.ok === false) {
+      throw new Error(json.error || `请求失败 (${res.status})`);
+    }
+    return json;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function renderMarkdown(md) {
+    if (!md) return "";
+    const parts = md.split(/(```[\s\S]*?```)/g);
+    return parts.map(part => {
+      if (part.startsWith("```") && part.endsWith("```")) {
+        const inner = part.slice(3, -3).replace(/^[a-zA-Z0-9_+-]*\r?\n/, "");
+        return `<pre><code>${escapeHtml(inner)}</code></pre>`;
+      }
+      const lines = part.split(/\r?\n/);
+      let html = "";
+      let inList = false;
+      for (let line of lines) {
+        let esc = escapeHtml(line);
+        esc = esc.replace(/`([^`]+)`/g, "<code>$1</code>");
+        esc = esc.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+        if (/^###\s+/.test(line)) {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<h3>${esc.replace(/^###\s+/, "")}</h3>`;
+        } else if (/^##\s+/.test(line)) {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<h2>${esc.replace(/^##\s+/, "")}</h2>`;
+        } else if (/^#\s+/.test(line)) {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<h1>${esc.replace(/^#\s+/, "")}</h1>`;
+        } else if (/^\s*[-*•]\s+/.test(line)) {
+          if (!inList) { html += "<ul>"; inList = true; }
+          html += `<li>${esc.replace(/^\s*[-*•]\s+/, "")}</li>`;
+        } else if (line.trim() === "") {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += "<div style='height:5px'></div>";
+        } else {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += `<p>${esc}</p>`;
+        }
+      }
+      if (inList) html += "</ul>";
+      return html;
+    }).join("");
+  }
+
+  function paintConsole() {
+    const body = $("consoleBody");
+    if (!state.rawOutput) return;
+    if (state.showRaw) {
+      body.innerHTML = `<pre style="margin:0;background:transparent;border:none;padding:0;white-space:pre-wrap;">${escapeHtml(state.rawOutput)}</pre>`;
+    } else {
+      body.innerHTML = renderMarkdown(state.rawOutput);
+    }
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function setStatus(kind, title, elapsedText = "") {
+    $("statusDot").className = "status-dot" + (kind ? " " + kind : "");
+    $("jobTitle").textContent = title;
+    $("jobElapsed").textContent = elapsedText;
+  }
+
+  function renderDirs() {
+    const cur = state.data.last_dir || "";
+    $("dirInput").value = cur;
+    const pills = $("recentPills");
+    pills.innerHTML = "";
+    (state.data.recent_dirs || []).forEach(dir => {
+      const btn = document.createElement("span");
+      btn.className = "pill" + (dir.toLowerCase() === cur.toLowerCase() ? " active" : "");
+      btn.textContent = dir;
+      btn.title = dir;
+      btn.onclick = async () => {
+        try {
+          const r = await api("/api/set-dir", { method: "POST", body: JSON.stringify({ dir }) });
+          state.data = r.data;
+          renderDirs();
+          toast("已切换目录：" + dir);
+        } catch (e) { toast(e.message); }
+      };
+      pills.appendChild(btn);
+    });
+    renderExtraDirs();
+  }
+
+  function renderExtraDirs() {
+    const box = $("extraChips");
+    const extras = state.data.add_dirs || [];
+    $("btnClearExtra").style.display = extras.length ? "inline-flex" : "none";
+    box.innerHTML = "";
+    if (!extras.length) {
+      box.innerHTML = `<span style="font-size:11.2px;color:var(--muted);">未附加额外目录（单项目留空即可）</span>`;
+      return;
+    }
+    extras.forEach(d => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.innerHTML = `<span title="${escapeHtml(d)}">${escapeHtml(d)}</span><button title="移除">×</button>`;
+      chip.querySelector("button").onclick = async () => {
+        const next = extras.filter(x => x !== d);
+        try {
+          const r = await api("/api/set-add-dirs", { method: "POST", body: JSON.stringify({ add_dirs: next }) });
+          state.data = r.data;
+          renderExtraDirs();
+        } catch (e) { toast(e.message); }
+      };
+      box.appendChild(chip);
+    });
+  }
+
+  function renderModels() {
+    const sel = $("modelSelect");
+    const prev = sel.value;
+    sel.innerHTML = "";
+    state.models.forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = m.label;
+      sel.appendChild(opt);
+    });
+    if (prev) sel.value = prev;
+  }
+
+  function renderHubPorts(ports, suggestedPort) {
+    state.hubPorts = ports || [];
+    const container = $("portBadges");
+    container.innerHTML = "";
+    const running = state.hubPorts.filter(p => p.listening);
+    if (!running.length) {
+      const tag = document.createElement("span");
+      tag.className = "port-tag";
+      tag.textContent = "⚪ 4400~4405 当前均空闲，可直接启动";
+      container.appendChild(tag);
+    } else {
+      running.forEach(p => {
+        const tag = document.createElement("span");
+        tag.className = "port-tag live";
+        tag.textContent = `🟢 ${p.port} 运行中（点击打开）`;
+        tag.title = `点击在浏览器打开 http://localhost:${p.port}（需已在当前浏览器完成过 #t= 鉴权）`;
+        tag.onclick = async () => {
+          try {
+            await api("/api/open-hub-port", { method: "POST", body: JSON.stringify({ port: p.port }) });
+            toast(`已打开 http://localhost:${p.port}`);
+          } catch (e) { toast(e.message, 3200); }
+        };
+        container.appendChild(tag);
+      });
+      if (suggestedPort && suggestedPort <= 4404) {
+        const freeTag = document.createElement("span");
+        freeTag.className = "port-tag";
+        freeTag.textContent = `空闲建议: ${suggestedPort}`;
+        freeTag.onclick = () => { $("hubPortSelect").value = String(suggestedPort); toast(`已切换目标端口为 ${suggestedPort}`); };
+        container.appendChild(freeTag);
+      }
+    }
+  }
+
+  function showHubMessage(msg) {
+    const bar = $("hubBar");
+    if (msg) {
+      bar.textContent = msg;
+      bar.classList.add("show");
+    } else {
+      bar.classList.remove("show");
+    }
+  }
+
+  function renderPresets() {
+    const list = $("presetList");
+    list.innerHTML = "";
+    const all = state.data.presets || [];
+    const filtered = state.activeCat === "all" ? all : all.filter(p => (p.category || "custom") === state.activeCat);
+    if (!filtered.length) {
+      list.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:10px 4px;">此分类下暂无按钮，点右上角「+ 新增按钮」即可添加。</div>`;
+      return;
+    }
+    filtered.forEach(p => {
+      const cat = p.category || "custom";
+      const item = document.createElement("div");
+      item.className = "preset-item";
+      item.innerHTML = `
+        <div class="preset-icon">${escapeHtml(p.icon || "⚡")}</div>
+        <div class="preset-body">
+          <div class="preset-title">
+            <span>${escapeHtml(p.title)}</span>
+            <span class="preset-cat-tag">${escapeHtml(CAT_LABELS[cat] || "自定义")}</span>
+          </div>
+          <div class="preset-desc">${escapeHtml(p.desc || p.prompt)}</div>
+        </div>
+        <button class="preset-del" title="删除此按钮">删除</button>
+      `;
+      item.querySelector(".preset-del").onclick = async (ev) => {
+        ev.stopPropagation();
+        try {
+          const r = await api("/api/presets/delete", { method: "POST", body: JSON.stringify({ id: p.id }) });
+          state.data = r.data;
+          renderPresets();
+          toast("已删除预设：" + p.title);
+        } catch (e) { toast(e.message); }
+      };
+      item.onclick = () => runPrompt(p.prompt, p.title, p.model || $("modelSelect").value, p.mode || "");
+      list.appendChild(item);
+    });
+  }
+
+  async function refreshStatus(force = false, silent = false) {
+    try {
+      const r = await api("/api/status" + (force ? "?refresh=1" : ""));
+      state.data = r.data;
+      state.models = r.models;
+      if (r.data && r.data.theme && !silent) {
+        applyTheme(r.data.theme);
+      }
+      if (r.platform) applyPlatformUI(r.platform);
+      $("badgeVersion").textContent = r.agy_exists ? `agy ${r.version || "已安装"}` : "未检测到 agy";
+      $("badgeVersion").className = "badge " + (r.agy_exists ? "badge-info" : "badge-warn");
+      $("badgeHub").style.display = "inline-flex";
+      if (!r.agy_exists) {
+        $("badgeHub").textContent = "需先安装 agy CLI";
+        $("badgeHub").className = "badge badge-warn";
+      } else if (r.hub_supported) {
+        $("badgeHub").textContent = "✓ 支持 --hub";
+        $("badgeHub").className = "badge badge-ok";
+      } else {
+        $("badgeHub").textContent = "需更新以支持 --hub";
+        $("badgeHub").className = "badge badge-warn";
+      }
+      renderDirs();
+      renderModels();
+      renderPresets();
+      renderHubPorts(r.hub_ports, r.suggested_port);
+    } catch (e) {
+      if (!silent) {
+        $("badgeVersion").textContent = "服务连接异常";
+        $("badgeVersion").className = "badge badge-warn";
+        toast(e.message);
+      }
+    }
+  }
+
+  function startPollingJob(jobId, title, onDone) {
+    if (state.pollTimer) clearInterval(state.pollTimer);
+    state.currentJobId = jobId;
+    state.currentJobTitle = title;
+    state.jobOffset = 0;
+    state.rawOutput = "";
+    $("consoleBody").innerHTML = `<div class="console-empty">正在运行：${escapeHtml(title)} ...</div>`;
+    $("btnStopJob").disabled = false;
+    setStatus("running", title, "0.0s");
+
+    state.pollTimer = setInterval(async () => {
+      try {
+        const r = await api(`/api/job/${jobId}?offset=${state.jobOffset}`);
+        state.jobOffset = r.next_offset;
+        if (r.chunk) {
+          state.rawOutput += r.chunk;
+          paintConsole();
+        }
+        setStatus(r.status, title, `${r.elapsed}s`);
+        if (r.status !== "running") {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+          $("btnStopJob").disabled = true;
+          if (!state.rawOutput.trim()) {
+            $("consoleBody").innerHTML = `<div class="console-empty">任务已结束（状态：${escapeHtml(r.status)}，退出码：${r.exit_code}），无文本输出。</div>`;
+          }
+          if (onDone) onDone(r);
+        }
+      } catch (e) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+        $("btnStopJob").disabled = true;
+        setStatus("error", "状态查询中断", "");
+      }
+    }, 350);
+  }
+
+  async function ensureDirFromInput() {
+    const dir = $("dirInput").value.trim();
+    if (!dir) throw new Error("请先选择工作目录");
+    const r = await api("/api/set-dir", { method: "POST", body: JSON.stringify({ dir }) });
+    state.data = r.data;
+    renderDirs();
+    return r.dir;
+  }
+
+  async function runPrompt(prompt, title, model, mode) {
+    try {
+      const dir = await ensureDirFromInput();
+      const r = await api("/api/run-prompt", {
+        method: "POST",
+        body: JSON.stringify({ dir, prompt, title, model, mode }),
+      });
+      startPollingJob(r.job_id, title);
+    } catch (e) { toast(e.message); }
+  }
+
+  // Event bindings
+  $("btnTheme").onclick = async () => {
+    const next = state.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      await api("/api/set-theme", { method: "POST", body: JSON.stringify({ theme: next }) });
+    } catch (e) {}
+  };
+
+  // Guide modal
+  function openGuide() { $("guideModal").classList.add("show"); }
+  function closeGuide() { $("guideModal").classList.remove("show"); }
+  $("btnGuide").onclick = openGuide;
+  $("btnCloseGuide").onclick = closeGuide;
+  $("guideModal").onclick = (e) => { if (e.target === $("guideModal")) closeGuide(); };
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeGuide(); });
+  $("guideTabs").querySelectorAll(".guide-tab").forEach(tab => {
+    tab.onclick = () => {
+      const target = tab.dataset.tab;
+      $("guideTabs").querySelectorAll(".guide-tab").forEach(t => t.classList.toggle("active", t === tab));
+      document.querySelectorAll(".guide-panel").forEach(p => p.classList.toggle("active", p.dataset.panel === target));
+    };
+  });
+
+  // Category tabs
+  $("catTabs").querySelectorAll(".cat-tab").forEach(tab => {
+    tab.onclick = () => {
+      state.activeCat = tab.dataset.cat;
+      $("catTabs").querySelectorAll(".cat-tab").forEach(t => t.classList.toggle("active", t === tab));
+      renderPresets();
+    };
+  });
+
+  $("btnPickFolder").onclick = async () => {
+    try {
+      const r = await api("/api/pick-folder", {
+        method: "POST",
+        body: JSON.stringify({ initial_dir: $("dirInput").value.trim(), record: true }),
+      });
+      if (!r.cancelled) {
+        state.data = r.data;
+        renderDirs();
+        toast("已选择工作目录：" + r.dir);
+      }
+    } catch (e) { toast(e.message); }
+  };
+
+  $("btnPickExtra").onclick = async () => {
+    try {
+      const r = await api("/api/pick-folder", {
+        method: "POST",
+        body: JSON.stringify({ initial_dir: $("dirInput").value.trim(), record: false }),
+      });
+      if (!r.cancelled) {
+        state.data = r.data;
+        renderExtraDirs();
+        toast("已附加目录：" + r.dir);
+      }
+    } catch (e) { toast(e.message); }
+  };
+
+  $("btnClearExtra").onclick = async () => {
+    try {
+      const r = await api("/api/set-add-dirs", { method: "POST", body: JSON.stringify({ add_dirs: [] }) });
+      state.data = r.data;
+      renderExtraDirs();
+      toast("已清空附加目录");
+    } catch (e) { toast(e.message); }
+  };
+
+  $("dirInput").addEventListener("change", () => {
+    ensureDirFromInput().catch(e => toast(e.message));
+  });
+
+  $("btnOpenFolder").onclick = async () => {
+    try {
+      const dir = await ensureDirFromInput();
+      await api("/api/open-folder", { method: "POST", body: JSON.stringify({ dir }) });
+    } catch (e) { toast(e.message); }
+  };
+
+  $("btnLaunchTui").onclick = async () => {
+    try {
+      const dir = await ensureDirFromInput();
+      await api("/api/launch-tui", {
+        method: "POST",
+        body: JSON.stringify({
+          dir,
+          model: $("modelSelect").value,
+          mode: $("modeSelect").value,
+          add_dirs: state.data.add_dirs || [],
+        }),
+      });
+      toast(state.platform === "macos" ? "已在终端中启动 agy" : "已在新终端窗口中启动 agy");
+    } catch (e) { toast(e.message); }
+  };
+
+  $("btnLaunchHub").onclick = async () => {
+    const btn = $("btnLaunchHub");
+    try {
+      const dir = await ensureDirFromInput();
+      btn.disabled = true;
+      btn.textContent = "启动中...";
+      const r = await api("/api/launch-hub", {
+        method: "POST",
+        body: JSON.stringify({
+          dir,
+          port: Number($("hubPortSelect").value || 4400),
+          auto_port: $("autoPortCheck").checked,
+          add_dirs: state.data.add_dirs || [],
+        }),
+      });
+      showHubMessage(r.message);
+      toast(r.message, 5200);
+      setTimeout(() => refreshStatus(false, true), 2200);
+    } catch (e) {
+      toast(e.message, 4200);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🌐 启动 Web 工作台 (--hub)";
+    }
+  };
+
+  $("btnRefreshPorts").onclick = async () => {
+    await refreshStatus(false, true);
+    toast("端口状态已刷新", 1400);
+  };
+
+  $("btnRunPrompt").onclick = () => {
+    const prompt = $("promptInput").value.trim();
+    if (!prompt) { toast("请先输入或粘贴问题/报错内容"); return; }
+    runPrompt(prompt, "临时快问 / 报错诊断", $("modelSelect").value, $("modeSelect").value);
+  };
+
+  $("promptInput").addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      $("btnRunPrompt").click();
+    }
+  });
+
+  $("btnClearPrompt").onclick = () => { $("promptInput").value = ""; $("promptInput").focus(); };
+
+  $("btnStopJob").onclick = async () => {
+    if (!state.currentJobId) return;
+    try {
+      await api(`/api/job/${state.currentJobId}/stop`, { method: "POST", body: "{}" });
+      toast("已发送停止指令");
+    } catch (e) { toast(e.message); }
+  };
+
+  $("btnRawToggle").onclick = () => {
+    state.showRaw = !state.showRaw;
+    $("btnRawToggle").classList.toggle("active", state.showRaw);
+    paintConsole();
+  };
+
+  $("btnCopyOut").onclick = async () => {
+    if (!state.rawOutput) { toast("暂无可复制内容"); return; }
+    try {
+      await navigator.clipboard.writeText(state.rawOutput);
+      toast("已复制到剪贴板");
+    } catch (e) { toast("复制失败"); }
+  };
+
+  $("btnExportMd").onclick = async () => {
+    if (!state.rawOutput.trim()) { toast("控制台暂无可导出的内容"); return; }
+    try {
+      const r = await api("/api/export-markdown", {
+        method: "POST",
+        body: JSON.stringify({
+          title: state.currentJobTitle || "Antigravity CLI 输出",
+          content: state.rawOutput,
+          dir: $("dirInput").value.trim(),
+        }),
+      });
+      if (!r.cancelled) {
+        toast("已导出 Markdown：" + r.path, 4000);
+      }
+    } catch (e) { toast(e.message); }
+  };
+
+  $("btnClearOut").onclick = () => {
+    state.rawOutput = "";
+    state.currentJobTitle = "输出控制台";
+    setStatus("", "输出控制台", "");
+    $("consoleBody").innerHTML = `<div class="console-empty">已清空，等待下一次运行。</div>`;
+  };
+
+  $("btnUpdate").onclick = async () => {
+    try {
+      const r = await api("/api/update-cli", { method: "POST", body: "{}" });
+      startPollingJob(r.job_id, "一键更新 Antigravity CLI", () => {
+        refreshStatus(true);
+        toast("CLI 更新检测已完成");
+      });
+    } catch (e) { toast(e.message); }
+  };
+
+  $("btnSettings").onclick = async () => {
+    try {
+      await api("/api/open-settings", { method: "POST", body: "{}" });
+      toast("已打开 settings.json");
+    } catch (e) { toast(e.message); }
+  };
+
+  $("btnShutdown").onclick = async () => {
+    try {
+      await api("/api/shutdown", { method: "POST", body: "{}" });
+      toast("后台服务已退出，可关闭此窗口");
+      setTimeout(() => window.close(), 400);
+    } catch (e) { window.close(); }
+  };
+
+  $("btnToggleAdd").onclick = () => $("addForm").classList.toggle("show");
+  $("btnCancelAdd").onclick = () => $("addForm").classList.remove("show");
+  $("btnSavePreset").onclick = async () => {
+    try {
+      const r = await api("/api/presets/add", {
+        method: "POST",
+        body: JSON.stringify({
+          icon: $("newIcon").value.trim() || "⚡",
+          title: $("newTitle").value.trim(),
+          desc: $("newDesc").value.trim(),
+          prompt: $("newPrompt").value.trim(),
+          category: $("newCategory").value || "custom",
+        }),
+      });
+      state.data = r.data;
+      renderPresets();
+      $("newTitle").value = "";
+      $("newDesc").value = "";
+      $("newPrompt").value = "";
+      $("addForm").classList.remove("show");
+      toast("已新增快捷按钮");
+    } catch (e) { toast(e.message); }
+  };
+
+  refreshStatus(false);
+  // Auto-refresh hub port badges gently every 12s while visible
+  setInterval(() => {
+    if (!document.hidden) refreshStatus(false, true);
+  }, 12000);
+})();
+</script>
+</body>
+</html>

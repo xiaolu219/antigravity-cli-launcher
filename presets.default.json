@@ -1,0 +1,63 @@
+{
+  "theme": "light",
+  "last_dir": "",
+  "recent_dirs": [],
+  "add_dirs": [],
+  "presets": [
+    {
+      "id": "git-review",
+      "icon": "🔍",
+      "title": "审查 Git 改动查 Bug",
+      "desc": "只读检查当前改动中的潜在 Bug 与风险点",
+      "prompt": "检查当前目录的 git status 和 git diff，指出潜在 Bug、风险点并给出简洁修复建议，先不要直接修改文件。",
+      "model": "",
+      "mode": "",
+      "category": "code",
+      "builtin": true
+    },
+    {
+      "id": "git-commit-msg",
+      "icon": "📝",
+      "title": "生成中文 Commit 说明",
+      "desc": "根据 diff 生成规范标题与要点，不自动提交",
+      "prompt": "根据当前 git diff 生成清晰、规范的中文 Git Commit 提交说明（标题 + 要点），不要执行 git commit。",
+      "model": "gemini-helium-high",
+      "mode": "",
+      "category": "code",
+      "builtin": true
+    },
+    {
+      "id": "project-overview",
+      "icon": "🗂️",
+      "title": "速览项目结构与启动方式",
+      "desc": "快速梳理技术栈、目录、入口与测试命令",
+      "prompt": "快速梳理当前项目的目录结构、主要技术栈、关键入口文件以及本地启动/测试命令。",
+      "model": "gemini-helium-high",
+      "mode": "",
+      "category": "code",
+      "builtin": true
+    },
+    {
+      "id": "pc-health",
+      "icon": "🩺",
+      "title": "电脑性能快速体检（只读）",
+      "desc": "查看 CPU / 内存占用 Top 10 进程与异常项",
+      "prompt": "对当前电脑（自动识别 Windows / macOS / Linux）做一次只读快速体检：列出 CPU 和内存占用最高的 Top 10 进程及明显异常项，不要修改任何系统设置。",
+      "model": "gemini-helium-high",
+      "mode": "",
+      "category": "system",
+      "builtin": true
+    },
+    {
+      "id": "port-check",
+      "icon": "🔌",
+      "title": "排查端口占用（只读）",
+      "desc": "列出常用监听端口及对应进程 PID",
+      "prompt": "列出当前本机正在监听的常用开发端口及对应进程名称/PID，方便排查端口冲突，不要结束任何进程。",
+      "model": "gemini-helium-high",
+      "mode": "",
+      "category": "system",
+      "builtin": true
+    }
+  ]
+}
