@@ -110,6 +110,9 @@ cp "$SCRIPT_DIR/scripts/run_agy_session.sh" "$INSTALL_DIR/scripts/run_agy_sessio
 if [[ -f "$SCRIPT_DIR/templates/GEMINI.md" ]]; then
   cp "$SCRIPT_DIR/templates/GEMINI.md" "$INSTALL_DIR/templates/GEMINI.md"
 fi
+if [[ -f "$SCRIPT_DIR/assets/AppIcon.icns" ]]; then
+  cp "$SCRIPT_DIR/assets/AppIcon.icns" "$INSTALL_DIR/AppIcon.icns"
+fi
 
 chmod +x "$INSTALL_DIR/launch.py" "$INSTALL_DIR/scripts/run_agy_session.sh" "$INSTALL_DIR/uninstall.sh"
 
@@ -128,9 +131,37 @@ EOF
 chmod +x "$BIN_DIR/agy-panel"
 
 if [[ "$OS_KIND" == "macos" ]]; then
-  APP_BUNDLE="$HOME/Desktop/Antigravity CLI 快捷面板.app"
-  mkdir -p "$APP_BUNDLE/Contents/MacOS"
-  cat > "$APP_BUNDLE/Contents/Info.plist" <<'PLIST'
+  DESKTOP_APP="$HOME/Desktop/Antigravity CLI 快捷面板.app"
+  if [[ -w "/Applications" ]]; then
+    PRIMARY_APP="/Applications/Antigravity CLI 快捷面板.app"
+  else
+    mkdir -p "$HOME/Applications"
+    PRIMARY_APP="$HOME/Applications/Antigravity CLI 快捷面板.app"
+  fi
+
+  rm -rf "$PRIMARY_APP" "$DESKTOP_APP"
+  if command -v osacompile >/dev/null 2>&1; then
+    osacompile -o "$PRIMARY_APP" <<OSAEOF
+do shell script "export PATH=\"\$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:\$PATH\"; \"$PY3\" \"$INSTALL_DIR/launch.py\" </dev/null >/dev/null 2>&1 &"
+OSAEOF
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier local.antigravity.cli.launcher" "$PRIMARY_APP/Contents/Info.plist" 2>/dev/null || \
+      /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string local.antigravity.cli.launcher" "$PRIMARY_APP/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleName Antigravity CLI 快捷面板" "$PRIMARY_APP/Contents/Info.plist" 2>/dev/null || \
+      /usr/libexec/PlistBuddy -c "Add :CFBundleName string Antigravity CLI 快捷面板" "$PRIMARY_APP/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Antigravity CLI 快捷面板" "$PRIMARY_APP/Contents/Info.plist" 2>/dev/null || \
+      /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Antigravity CLI 快捷面板" "$PRIMARY_APP/Contents/Info.plist"
+    /usr/libexec/PlistBuddy -c "Add :LSUIElement bool true" "$PRIMARY_APP/Contents/Info.plist" 2>/dev/null || \
+      /usr/libexec/PlistBuddy -c "Set :LSUIElement true" "$PRIMARY_APP/Contents/Info.plist"
+    if [[ -f "$INSTALL_DIR/AppIcon.icns" ]]; then
+      cp "$INSTALL_DIR/AppIcon.icns" "$PRIMARY_APP/Contents/Resources/applet.icns"
+      /usr/libexec/PlistBuddy -c "Set :CFBundleIconFile applet" "$PRIMARY_APP/Contents/Info.plist" 2>/dev/null || \
+        /usr/libexec/PlistBuddy -c "Add :CFBundleIconFile string applet" "$PRIMARY_APP/Contents/Info.plist"
+    fi
+    xattr -cr "$PRIMARY_APP" 2>/dev/null || true
+    codesign --force --deep --sign - "$PRIMARY_APP" >/dev/null 2>&1 || true
+  else
+    mkdir -p "$PRIMARY_APP/Contents/MacOS"
+    cat > "$PRIMARY_APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -152,13 +183,27 @@ if [[ "$OS_KIND" == "macos" ]]; then
 </dict>
 </plist>
 PLIST
-  cat > "$APP_BUNDLE/Contents/MacOS/launcher" <<EOF
+    cat > "$PRIMARY_APP/Contents/MacOS/launcher" <<EOF
 #!/usr/bin/env bash
 export PATH="\$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:\$PATH"
 exec "$PY3" "$INSTALL_DIR/launch.py"
 EOF
-  chmod +x "$APP_BUNDLE/Contents/MacOS/launcher"
-  echo "  已在桌面创建 macOS 应用图标: $APP_BUNDLE"
+    chmod +x "$PRIMARY_APP/Contents/MacOS/launcher"
+  fi
+
+  if [[ -d "$HOME/Desktop" ]]; then
+    cp -R "$PRIMARY_APP" "$DESKTOP_APP"
+    xattr -cr "$DESKTOP_APP" 2>/dev/null || true
+  fi
+  LSREG="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+  if [[ -x "$LSREG" ]]; then
+    "$LSREG" -f "$PRIMARY_APP" >/dev/null 2>&1 || true
+    [[ -d "$DESKTOP_APP" ]] && "$LSREG" -f "$DESKTOP_APP" >/dev/null 2>&1 || true
+  fi
+  echo "  已创建 macOS 原生应用: $PRIMARY_APP"
+  if [[ -d "$DESKTOP_APP" ]]; then
+    echo "  并已在桌面同步快捷图标: $DESKTOP_APP（也可直接拖入程序坞使用）"
+  fi
 else
   APPS_DIR="$HOME/.local/share/applications"
   mkdir -p "$APPS_DIR"

@@ -323,6 +323,23 @@
     font-weight: 600;
   }
   .port-tag.live:hover { filter: brightness(0.95); }
+  .port-stop-btn {
+    border: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0.72;
+    cursor: pointer;
+    padding: 0 3px;
+    margin-left: 2px;
+    font-size: 11px;
+    line-height: 1;
+    border-radius: 4px;
+  }
+  .port-stop-btn:hover {
+    opacity: 1;
+    background: rgba(220, 38, 38, 0.14);
+    color: #dc2626;
+  }
   .hub-bar {
     margin-top: 8px;
     padding: 7px 10px;
@@ -1075,14 +1092,42 @@
       running.forEach(p => {
         const tag = document.createElement("span");
         tag.className = "port-tag live";
-        tag.textContent = `🟢 ${p.port} 运行中（点击打开）`;
-        tag.title = `点击在浏览器打开 http://localhost:${p.port}（需已在当前浏览器完成过 #t= 鉴权）`;
+        const dirName = p.dir ? p.dir.split(/[\\/]/).filter(Boolean).pop() : "";
+        const label = dirName ? `🟢 ${p.port} · ${dirName}` : `🟢 ${p.port} 运行中（点击打开）`;
+        const openSpan = document.createElement("span");
+        openSpan.textContent = label;
+        tag.title = p.managed
+          ? `点击直接打开 Web 工作台（目录：${p.dir || "未知"}，已自动带鉴权令牌）`
+          : `点击在浏览器打开 http://localhost:${p.port}（需已在当前浏览器完成过 #t= 鉴权）`;
+        tag.appendChild(openSpan);
         tag.onclick = async () => {
           try {
             await api("/api/open-hub-port", { method: "POST", body: JSON.stringify({ port: p.port }) });
-            toast(`已打开 http://localhost:${p.port}`);
+            toast(`已打开 Web 工作台（端口 ${p.port}）`);
           } catch (e) { toast(e.message, 3200); }
         };
+        if (p.managed) {
+          const stopBtn = document.createElement("button");
+          stopBtn.className = "port-stop-btn";
+          stopBtn.type = "button";
+          stopBtn.textContent = "停止";
+          stopBtn.title = `停止端口 ${p.port} 的后台 Web 工作台`;
+          stopBtn.onclick = async (ev) => {
+            ev.stopPropagation();
+            stopBtn.disabled = true;
+            stopBtn.textContent = "...";
+            try {
+              const r = await api("/api/stop-hub-port", { method: "POST", body: JSON.stringify({ port: p.port }) });
+              renderHubPorts(r.hub_ports, r.suggested_port);
+              showHubMessage("");
+              toast(`已停止端口 ${p.port} 的 Web 工作台`);
+            } catch (e) {
+              toast(e.message, 3200);
+              refreshStatus(false, true);
+            }
+          };
+          tag.appendChild(stopBtn);
+        }
         container.appendChild(tag);
       });
       if (suggestedPort && suggestedPort <= 4404) {
@@ -1348,8 +1393,9 @@
         }),
       });
       showHubMessage(r.message);
-      toast(r.message, 5200);
-      setTimeout(() => refreshStatus(false, true), 2200);
+      if (r.hub_ports) renderHubPorts(r.hub_ports, r.suggested_port);
+      toast(r.message, 4600);
+      setTimeout(() => refreshStatus(false, true), 1500);
     } catch (e) {
       toast(e.message, 4200);
     } finally {

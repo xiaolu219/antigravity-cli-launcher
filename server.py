@@ -17,6 +17,13 @@ import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+try:
+    import pty
+    import select
+except ImportError:
+    pty = None
+    select = None
+
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("AGY_LAUNCHER_PORT", "18440"))
 ALLOWED_HOSTS = {f"{HOST}:{PORT}", f"localhost:{PORT}"}
@@ -59,10 +66,12 @@ MODEL_OPTIONS = [
 VALID_CATEGORIES = {"code", "system", "custom"}
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 FILENAME_SAFE_RE = re.compile(r'[\\/:*?"<>|\r\n]+')
+HUB_URL_RE = re.compile(r"https?://(?:localhost|127\.0\.0\.1):\d+/#t=[A-Za-z0-9_-]+")
 
 state_lock = threading.Lock()
 presets_lock = threading.Lock()
 jobs = {}
+managed_hubs = {}
 status_cache = {
     "ts": 0,
     "version": None,
@@ -150,14 +159,213 @@ def check_port_listening(port, timeout=0.18):
         return False
 
 
+def open_url_in_browser(url):
+    if OS_KIND == "macos":
+        subprocess.Popen(
+            ["open", url],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        return
+    webbrowser.open(url)
+
+
+def cleanup_dead_hubs():
+    with state_lock:
+        dead = []
+        for port, info in list(managed_hubs.items()):
+            proc = info.get("proc")
+            if proc is None or proc.poll() is not None:
+                dead.append((port, info))
+                managed_hubs.pop(port, None)
+    for _, info in dead:
+        fd = info.get("master_fd")
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            info["master_fd"] = None
+
+
 def get_hub_ports_status():
-    ports = [{"port": p, "listening": check_port_listening(p)} for p in range(4400, 4406)]
+    cleanup_dead_hubs()
+    with state_lock:
+        snapshot = {
+            port: {
+                "dir": info.get("dir", ""),
+                "has_token": bool(info.get("url")),
+            }
+            for port, info in managed_hubs.items()
+        }
+    port_set = sorted(set(range(4400, 4406)) | set(snapshot.keys()))
+    ports = []
+    for p in port_set:
+        listening = check_port_listening(p)
+        meta = snapshot.get(p)
+        ports.append({
+            "port": p,
+            "listening": listening,
+            "managed": bool(meta),
+            "dir": meta["dir"] if meta else "",
+            "has_token": meta["has_token"] if meta else False,
+        })
     suggested = 4400
     for p in range(4400, 4420):
         if not check_port_listening(p):
             suggested = p
             break
     return ports, suggested
+
+
+def start_managed_hub(work_dir, hub_port, add_dirs=None, timeout=18.0):
+    agy_bin = find_agy_binary()
+    if not agy_bin:
+        raise RuntimeError("未检测到 agy CLI，请先安装后再试。")
+    clean_extra = normalize_add_dirs(add_dirs, primary_dir=work_dir)
+    cmd = [agy_bin, "--hub", "--hub-port", str(hub_port)]
+    for ed in clean_extra:
+        cmd.extend(["--add-dir", ed])
+
+    master_fd, slave_fd = pty.openpty()
+    proc = None
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            cwd=work_dir,
+            stdin=slave_fd,
+            stdout=slave_fd,
+            stderr=slave_fd,
+            env=build_env(),
+            start_new_session=True,
+        )
+    except Exception:
+        os.close(slave_fd)
+        os.close(master_fd)
+        raise
+    os.close(slave_fd)
+
+    buf = b""
+    found_url = None
+    deadline = time.time() + timeout
+    listening_since = None
+
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            try:
+                while select.select([master_fd], [], [], 0.05)[0]:
+                    chunk = os.read(master_fd, 4096)
+                    if not chunk:
+                        break
+                    buf += chunk
+            except OSError:
+                pass
+            try:
+                os.close(master_fd)
+            except OSError:
+                pass
+            out = strip_ansi(buf.decode("utf-8", errors="replace")).strip()
+            raise RuntimeError(f"Web 工作台启动失败（退出码 {proc.returncode}）" + (f"：{out[:300]}" if out else ""))
+
+        r, _, _ = select.select([master_fd], [], [], 0.25)
+        if r:
+            try:
+                chunk = os.read(master_fd, 4096)
+                if chunk:
+                    buf += chunk
+                    text = strip_ansi(buf.decode("utf-8", errors="replace"))
+                    m = HUB_URL_RE.search(text)
+                    if m:
+                        found_url = m.group(0)
+                        break
+            except OSError:
+                break
+
+        if check_port_listening(hub_port, timeout=0.12):
+            if listening_since is None:
+                listening_since = time.time()
+            elif time.time() - listening_since > 1.5:
+                break
+
+    if not found_url and not check_port_listening(hub_port, timeout=0.25):
+        terminate_process(proc)
+        try:
+            os.close(master_fd)
+        except OSError:
+            pass
+        out = strip_ansi(buf.decode("utf-8", errors="replace")).strip()
+        raise RuntimeError("Web 工作台启动超时，请检查 agy 登录状态或端口情况" + (f"：{out[:240]}" if out else ""))
+
+    url = found_url or f"http://localhost:{hub_port}"
+    entry = {
+        "port": hub_port,
+        "proc": proc,
+        "url": url,
+        "dir": work_dir,
+        "add_dirs": clean_extra,
+        "started_at": time.time(),
+        "master_fd": master_fd,
+    }
+    with state_lock:
+        managed_hubs[hub_port] = entry
+
+    def drain_pty():
+        try:
+            while True:
+                try:
+                    r, _, _ = select.select([master_fd], [], [], 1.0)
+                except (OSError, ValueError):
+                    break
+                if r:
+                    try:
+                        chunk = os.read(master_fd, 4096)
+                        if not chunk:
+                            break
+                    except OSError:
+                        break
+                elif proc.poll() is not None:
+                    break
+        finally:
+            try:
+                os.close(master_fd)
+            except OSError:
+                pass
+            entry["master_fd"] = None
+            with state_lock:
+                if managed_hubs.get(hub_port) is entry and proc.poll() is not None:
+                    managed_hubs.pop(hub_port, None)
+
+    threading.Thread(target=drain_pty, daemon=True).start()
+    open_url_in_browser(url)
+    return url, entry
+
+
+def stop_managed_hub(port):
+    cleanup_dead_hubs()
+    with state_lock:
+        entry = managed_hubs.pop(port, None)
+    if not entry:
+        return False
+    proc = entry.get("proc")
+    terminate_process(proc)
+    if proc is not None:
+        try:
+            proc.wait(timeout=2.5)
+        except Exception:
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except Exception:
+                pass
+    fd = entry.get("master_fd")
+    if fd is not None:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        entry["master_fd"] = None
+    return True
 
 
 def infer_category(preset):
@@ -426,10 +634,10 @@ def open_folder_dialog(initial_dir, dialog_title="选择要使用 Antigravity CL
     safe_init = initial_dir if initial_dir and os.path.isdir(initial_dir) else os.path.expanduser("~")
 
     if OS_KIND == "macos":
-        esc_title = dialog_title.replace('"', '\\"')
-        esc_init = safe_init.replace('"', '\\"')
+        esc_title = dialog_title.replace("\\", "\\\\").replace('"', '\\"')
+        esc_init = safe_init.replace("\\", "\\\\").replace('"', '\\"')
         as_code = f'POSIX path of (choose folder with prompt "{esc_title}" default location (POSIX file "{esc_init}"))'
-        r = subprocess.run(["osascript", "-e", as_code], capture_output=True, text=True, timeout=180)
+        r = subprocess.run(["osascript", "-e", "activate", "-e", as_code], capture_output=True, text=True, timeout=180)
         if r.returncode != 0:
             return ""
         return (r.stdout or "").strip()
@@ -476,13 +684,13 @@ def open_save_markdown_dialog(initial_dir, default_filename):
     safe_init = initial_dir if initial_dir and os.path.isdir(initial_dir) else DEFAULT_EXPORT_DIR
 
     if OS_KIND == "macos":
-        esc_init = safe_init.replace('"', '\\"')
-        esc_name = default_filename.replace('"', '\\"')
+        esc_init = safe_init.replace("\\", "\\\\").replace('"', '\\"')
+        esc_name = default_filename.replace("\\", "\\\\").replace('"', '\\"')
         as_code = (
             f'POSIX path of (choose file name with prompt "导出控制台输出为 Markdown" '
             f'default name "{esc_name}" default location (POSIX file "{esc_init}"))'
         )
-        r = subprocess.run(["osascript", "-e", as_code], capture_output=True, text=True, timeout=180)
+        r = subprocess.run(["osascript", "-e", "activate", "-e", as_code], capture_output=True, text=True, timeout=180)
         if r.returncode != 0:
             return ""
         return (r.stdout or "").strip()
@@ -621,8 +829,19 @@ def shutdown_all():
         procs = [j["process"] for j in jobs.values() if j.get("process") is not None]
         for j in jobs.values():
             j["stopped"] = True
+        hub_entries = list(managed_hubs.values())
+        managed_hubs.clear()
     for p in procs:
         terminate_process(p)
+    for entry in hub_entries:
+        terminate_process(entry.get("proc"))
+        fd = entry.get("master_fd")
+        if fd is not None:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+            entry["master_fd"] = None
 
 
 class LauncherHandler(BaseHTTPRequestHandler):
@@ -835,9 +1054,35 @@ class LauncherHandler(BaseHTTPRequestHandler):
             if not check_port_listening(port):
                 self._send_json(409, {"ok": False, "error": f"端口 {port} 当前未在运行，请先点击「启动 Web 工作台」"})
                 return
-            url = f"http://localhost:{port}"
-            webbrowser.open(url)
+            cleanup_dead_hubs()
+            with state_lock:
+                entry = managed_hubs.get(port)
+                saved_url = entry.get("url") if entry else None
+            url = saved_url or f"http://localhost:{port}"
+            open_url_in_browser(url)
             self._send_json(200, {"ok": True, "url": url})
+            return
+
+        if path == "/api/stop-hub-port":
+            try:
+                port = int(body.get("port") or 4400)
+            except (TypeError, ValueError):
+                self._send_json(400, {"ok": False, "error": "无效端口号"})
+                return
+            if not stop_managed_hub(port):
+                self._send_json(404, {"ok": False, "error": f"端口 {port} 不是由当前面板后台托管的，若在外部终端启动请在该终端按 Ctrl+C 停止"})
+                return
+            for _ in range(10):
+                if not check_port_listening(port, timeout=0.12):
+                    break
+                time.sleep(0.12)
+            hub_ports, suggested_port = get_hub_ports_status()
+            self._send_json(200, {
+                "ok": True,
+                "port": port,
+                "hub_ports": hub_ports,
+                "suggested_port": suggested_port,
+            })
             return
 
         if path == "/api/presets/add":
@@ -943,22 +1188,41 @@ class LauncherHandler(BaseHTTPRequestHandler):
             record_recent_dir(d)
             click_key = "Cmd (⌘)" if OS_KIND == "macos" else "Ctrl"
             try:
-                launch_session_terminal(os.path.normpath(d), hub=True, hub_port=chosen_port, add_dirs=add_dirs)
-                hub_ports, suggested_port = get_hub_ports_status()
-                if chosen_port != req_port:
-                    msg = f"端口 {req_port} 已占用，已自动改用端口 {chosen_port} 启动 Web 工作台！请在弹出的终端里按住 {click_key} 点击 http://localhost:{chosen_port}/#t=... 打开。"
+                if OS_KIND != "windows" and pty is not None and select is not None:
+                    url, _ = start_managed_hub(os.path.normpath(d), hub_port=chosen_port, add_dirs=add_dirs)
+                    hub_ports, suggested_port = get_hub_ports_status()
+                    if chosen_port != req_port:
+                        msg = f"端口 {req_port} 已占用，已自动改用端口 {chosen_port} 后台启动 Web 工作台并打开浏览器！可随时点击下方「停止」关闭。"
+                    else:
+                        msg = f"Web 工作台（端口 {chosen_port}）已在后台静默启动并自动打开浏览器！可随时点击下方端口标签再次打开或停止。"
+                    self._send_json(200, {
+                        "ok": True,
+                        "port": chosen_port,
+                        "url": url,
+                        "managed": True,
+                        "switched_from": req_port if chosen_port != req_port else None,
+                        "hub_ports": hub_ports,
+                        "suggested_port": suggested_port,
+                        "message": msg,
+                    })
                 else:
-                    msg = f"已在终端窗口启动 Web 工作台（端口 {chosen_port}），请按住 {click_key} 点击终端内 http://localhost:{chosen_port}/#t=... 链接打开浏览器。"
-                self._send_json(200, {
-                    "ok": True,
-                    "port": chosen_port,
-                    "switched_from": req_port if chosen_port != req_port else None,
-                    "hub_ports": hub_ports,
-                    "suggested_port": suggested_port,
-                    "message": msg,
-                })
+                    launch_session_terminal(os.path.normpath(d), hub=True, hub_port=chosen_port, add_dirs=add_dirs)
+                    hub_ports, suggested_port = get_hub_ports_status()
+                    if chosen_port != req_port:
+                        msg = f"端口 {req_port} 已占用，已自动改用端口 {chosen_port} 启动 Web 工作台！请在弹出的终端里按住 {click_key} 点击 http://localhost:{chosen_port}/#t=... 打开。"
+                    else:
+                        msg = f"已在终端窗口启动 Web 工作台（端口 {chosen_port}），请按住 {click_key} 点击终端内 http://localhost:{chosen_port}/#t=... 链接打开浏览器。"
+                    self._send_json(200, {
+                        "ok": True,
+                        "port": chosen_port,
+                        "managed": False,
+                        "switched_from": req_port if chosen_port != req_port else None,
+                        "hub_ports": hub_ports,
+                        "suggested_port": suggested_port,
+                        "message": msg,
+                    })
             except Exception as e:
-                self._send_json(500, {"ok": False, "error": f"启动 Web 工作台终端失败: {e}"})
+                self._send_json(500, {"ok": False, "error": f"启动 Web 工作台失败: {e}"})
             return
 
         if path == "/api/run-prompt":

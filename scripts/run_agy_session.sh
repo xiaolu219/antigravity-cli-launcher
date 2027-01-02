@@ -65,11 +65,13 @@ fi
 cd "$WORK_DIR"
 
 EXTRA_ARGS=()
-for d in "${EXTRA_DIRS[@]}"; do
-  if [[ "$d" != "$WORK_DIR" ]]; then
-    EXTRA_ARGS+=("--add-dir" "$d")
-  fi
-done
+if [[ ${#EXTRA_DIRS[@]} -gt 0 ]]; then
+  for d in "${EXTRA_DIRS[@]}"; do
+    if [[ "$d" != "$WORK_DIR" ]]; then
+      EXTRA_ARGS+=("--add-dir" "$d")
+    fi
+  done
+fi
 
 if [[ "$HUB" -eq 1 ]]; then
   CLICK_KEY="Ctrl"
@@ -88,7 +90,7 @@ if [[ "$HUB" -eq 1 ]]; then
   echo "  按住 ${CLICK_KEY} 点击链接即可在浏览器打开（按 Ctrl+C 停止服务）。"
   echo "============================================================"
   echo ""
-  "$AGY_BIN" --hub --hub-port "$HUB_PORT" "${EXTRA_ARGS[@]}"
+  "$AGY_BIN" --hub --hub-port "$HUB_PORT" ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
 else
   ARGS=()
   if [[ -n "$MODEL" ]]; then
@@ -97,5 +99,5 @@ else
   if [[ "$MODE" == "auto" || "$MODE" == "accept-edits" || "$MODE" == "plan" ]]; then
     ARGS+=("--mode" "$MODE")
   fi
-  "$AGY_BIN" "${ARGS[@]}" "${EXTRA_ARGS[@]}"
+  "$AGY_BIN" ${ARGS[@]+"${ARGS[@]}"} ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}
 fi

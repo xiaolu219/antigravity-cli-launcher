@@ -14,6 +14,8 @@ sleep 0.4
 
 rm -f "$HOME/.local/bin/agy-panel"
 rm -rf "$HOME/Desktop/Antigravity CLI 快捷面板.app"
+rm -rf "/Applications/Antigravity CLI 快捷面板.app" 2>/dev/null || true
+rm -rf "$HOME/Applications/Antigravity CLI 快捷面板.app" 2>/dev/null || true
 rm -f "$HOME/Desktop/Antigravity-CLI-快捷面板.desktop"
 rm -f "$HOME/.local/share/applications/antigravity-cli-launcher.desktop"
 
